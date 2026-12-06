@@ -30,7 +30,7 @@ class OfflineLexiconTest {
     }
 
     @Test fun correctionCanFindSimpleTypo() {
-        assertEquals("hello", OfflineLexicon.bestCorrection("keyboar", "en"))
+        assertEquals("keyboard", OfflineLexicon.bestCorrection("keyboar", "en"))
     }
 
     @Test fun emptyAndLongQueriesReturnNoSuggestions() {
