@@ -72,7 +72,10 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
         symbols = inputClass == android.text.InputType.TYPE_CLASS_NUMBER ||
             inputClass == android.text.InputType.TYPE_CLASS_PHONE ||
             inputClass == android.text.InputType.TYPE_CLASS_DATETIME
-        shifted = true
+        val flags = info?.inputType ?: 0
+        shifted = inputClass == android.text.InputType.TYPE_CLASS_TEXT &&
+            (flags and (android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0)
         refreshSuggestions()
         requestLayout()
         invalidate()
@@ -81,7 +84,7 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     fun clearPressedState() { pressed = null; invalidate() }
 
     fun refreshSuggestions() {
-        if (ime.isSensitiveField() || !LyraPreferences.suggestionsEnabled(context)) {
+        if (!ime.shouldShowSuggestions() || !LyraPreferences.suggestionsEnabled(context)) {
             suggestions = emptyList()
             invalidate()
             return
@@ -95,7 +98,7 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val rows = 4 + if (LyraPreferences.numberRowEnabled(context) && !symbols) 1 else 0
-        val suggestionHeight = if (LyraPreferences.suggestionsEnabled(context) && !ime.isSensitiveField()) 38f * density else 0f
+        val suggestionHeight = if (LyraPreferences.suggestionsEnabled(context) && ime.shouldShowSuggestions()) 38f * density else 0f
         // Three letter rows plus the bottom action row; the optional number row adds one row.
         val desired = (10f * density + suggestionHeight + rows * keyHeight + (rows - 1) * rowGap).toInt()
         val width = MeasureSpec.getSize(widthMeasureSpec)
