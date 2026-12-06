@@ -11,6 +11,7 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import com.avolu.lyra.data.LyraPreferences
 import com.avolu.lyra.typing.OfflineLexicon
@@ -41,8 +42,11 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     private val dark get() = LyraPreferences.darkTheme(context)
     private val panelColor: Int
         get() {
+            val manager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                context.getSystemService(WindowManager::class.java) else null
             val systemBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                LyraPreferences.blurEnabled(context) && LyraPreferences.blurRadius(context) > 0
+                LyraPreferences.blurEnabled(context) && LyraPreferences.blurRadius(context) > 0 &&
+                manager?.isCrossWindowBlurEnabled == true
             return when {
                 systemBlur && dark -> 0xB82A2C30.toInt()
                 systemBlur -> 0xB8E5E6E8.toInt()
