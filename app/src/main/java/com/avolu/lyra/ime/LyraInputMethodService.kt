@@ -108,7 +108,15 @@ class LyraInputMethodService : InputMethodService() {
                 variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD)
     }
 
+    fun shouldShowSuggestions(): Boolean {
+        val info = currentInfo ?: return false
+        val type = info.inputType
+        if (!shouldShowSuggestions()) return false
+        return LyraPreferences.autocorrectEnabled(this)
+    }
+
     private fun isAutocorrectAllowed(): Boolean {
+        val info = currentInfo ?: return false
         val info = currentInfo ?: return false
         val type = info.inputType
         if ((type and android.text.InputType.TYPE_MASK_CLASS) != android.text.InputType.TYPE_CLASS_TEXT) return false
