@@ -71,9 +71,27 @@ object OfflineLexicon {
     }
 
     fun bestCorrection(word: String, language: String): String? {
-        val clean = word.lowercase()
-        if (clean.length < 3 || clean in (if (language == "en") en else id)) return null
-        return suggest(clean, language, 3).firstOrNull { it != clean }
+        val clean = word.trim().lowercase()
+        if (clean.length < 3 || clean.length > 24) return null
+        val dictionary = if (language == "en") en else id
+        if (clean in dictionary) return null
+
+        // Only autocorrect a clear nearest match. Suggestion-strip prefix matches must not
+        // accidentally become automatic replacements, and ties are left to the user.
+        val threshold = if (clean.length <= 5) 1 else 2
+        val ranked = dictionary.asSequence()
+            .map { candidate -> candidate to distance(clean, candidate, threshold) }
+            .filter { it.second in 1..threshold }
+            .sortedWith(compareBy<Pair<String, Int>> { it.second }
+                .thenBy { kotlin.math.abs(it.first.length - clean.length) }
+                .thenBy { it.first })
+            .take(2)
+            .toList()
+        val best = ranked.firstOrNull() ?: return null
+        if (ranked.size > 1 && ranked[1].second == best.second &&
+            kotlin.math.abs(ranked[1].first.length - clean.length) ==
+            kotlin.math.abs(best.first.length - clean.length)) return null
+        return best.first
     }
 
     internal fun distance(a: String, b: String, stopAt: Int): Int {
