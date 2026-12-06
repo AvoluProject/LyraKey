@@ -107,7 +107,7 @@ private fun LyraSettings() {
                             "A native Android keyboard with a calm, iOS-inspired layout and offline-first suggestions.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text("ANDROID 10+   •   LYRA 1.1", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("ANDROID 10+   •   LYRA 1.2", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -196,7 +196,7 @@ private fun LyraSettings() {
 
                 SectionTitle("ABOUT")
                 SettingsCard {
-                    Text("LYRA Keyboard 1.1.0", fontWeight = FontWeight.SemiBold)
+                    Text("LYRA Keyboard 1.2.0", fontWeight = FontWeight.SemiBold)
                     Text("No account. No network permission. Suggestions run on-device. Password fields suppress the suggestion strip and autocorrection.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     Spacer(Modifier.height(2.dp))
                     Text("More language packs, swipe typing, voice input and media search are planned modules, not enabled features in this build.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
