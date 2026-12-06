@@ -39,7 +39,17 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     private val gap get() = 5f * density
     private val corner get() = 9f * density
     private val dark get() = LyraPreferences.darkTheme(context)
-    private val panelColor get() = if (dark) 0xE92A2C30.toInt() else 0xE5E5E6E8.toInt()
+    private val panelColor: Int
+        get() {
+            val systemBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                LyraPreferences.blurEnabled(context) && LyraPreferences.blurRadius(context) > 0
+            return when {
+                systemBlur && dark -> 0xB82A2C30.toInt()
+                systemBlur -> 0xB8E5E6E8.toInt()
+                dark -> 0xF12A2C30.toInt()
+                else -> 0xF0E5E6E8.toInt()
+            }
+        }
     private val keyColor get() = if (dark) 0xFF53565D.toInt() else 0xFFFFFFFF.toInt()
     private val specialColor get() = if (dark) 0xFF41444A.toInt() else 0xFFF7F7F8.toInt()
     private val primaryColor = 0xFF3478F6.toInt()
