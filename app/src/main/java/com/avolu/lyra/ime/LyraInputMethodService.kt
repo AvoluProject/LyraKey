@@ -69,7 +69,7 @@ class LyraInputMethodService : InputMethodService() {
         val before = connection.getTextBeforeCursor(64, 0)?.toString().orEmpty()
         val word = before.takeLastWhile { it.isLetter() }
         val language = LyraPreferences.language(this)
-        if (!isSensitiveField() && LyraPreferences.autocorrectEnabled(this) && word.length >= 3) {
+        if (isAutocorrectAllowed() && LyraPreferences.autocorrectEnabled(this) && word.length >= 3) {
             val correction = com.avolu.lyra.typing.OfflineLexicon.bestCorrection(word, language)
             if (correction != null) {
                 connection.deleteSurroundingText(word.length, 0)
@@ -106,6 +106,19 @@ class LyraInputMethodService : InputMethodService() {
             variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
             (info.inputType and android.text.InputType.TYPE_CLASS_NUMBER != 0 &&
                 variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+    }
+
+    private fun isAutocorrectAllowed(): Boolean {
+        val info = currentInfo ?: return false
+        val type = info.inputType
+        if ((type and android.text.InputType.TYPE_MASK_CLASS) != android.text.InputType.TYPE_CLASS_TEXT) return false
+        if ((type and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0) return false
+        val variation = type and android.text.InputType.TYPE_MASK_VARIATION
+        return !isSensitiveField() &&
+            variation != android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS &&
+            variation != android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS &&
+            variation != android.text.InputType.TYPE_TEXT_VARIATION_URI &&
+            variation != android.text.InputType.TYPE_TEXT_VARIATION_FILTER
     }
 
     private fun applyWindowAppearance() {
