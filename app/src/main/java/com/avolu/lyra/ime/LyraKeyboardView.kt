@@ -96,7 +96,8 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val rows = 4 + if (LyraPreferences.numberRowEnabled(context) && !symbols) 1 else 0
         val suggestionHeight = if (LyraPreferences.suggestionsEnabled(context) && !ime.isSensitiveField()) 38f * density else 0f
-        val desired = (16f + suggestionHeight + rows * keyHeight + (rows + 1) * rowGap + 12f * density).toInt()
+        // Three letter rows plus the bottom action row; the optional number row adds one row.
+        val desired = (10f * density + suggestionHeight + rows * keyHeight + (rows - 1) * rowGap).toInt()
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = resolveSize(desired, heightMeasureSpec)
         setMeasuredDimension(width, height)
