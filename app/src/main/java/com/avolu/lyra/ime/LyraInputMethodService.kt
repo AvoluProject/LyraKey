@@ -69,7 +69,7 @@ class LyraInputMethodService : InputMethodService() {
         val before = connection.getTextBeforeCursor(64, 0)?.toString().orEmpty()
         val word = before.takeLastWhile { it.isLetter() }
         val language = LyraPreferences.language(this)
-        if (isAutocorrectAllowed() && LyraPreferences.autocorrectEnabled(this) && word.length >= 3) {
+        if (isAutocorrectAllowed() && word.length >= 3) {
             val correction = com.avolu.lyra.typing.OfflineLexicon.bestCorrection(word, language)
             if (correction != null) {
                 connection.deleteSurroundingText(word.length, 0)
@@ -111,14 +111,6 @@ class LyraInputMethodService : InputMethodService() {
     fun shouldShowSuggestions(): Boolean {
         val info = currentInfo ?: return false
         val type = info.inputType
-        if (!shouldShowSuggestions()) return false
-        return LyraPreferences.autocorrectEnabled(this)
-    }
-
-    private fun isAutocorrectAllowed(): Boolean {
-        val info = currentInfo ?: return false
-        val info = currentInfo ?: return false
-        val type = info.inputType
         if ((type and android.text.InputType.TYPE_MASK_CLASS) != android.text.InputType.TYPE_CLASS_TEXT) return false
         if ((type and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0) return false
         val variation = type and android.text.InputType.TYPE_MASK_VARIATION
@@ -128,6 +120,9 @@ class LyraInputMethodService : InputMethodService() {
             variation != android.text.InputType.TYPE_TEXT_VARIATION_URI &&
             variation != android.text.InputType.TYPE_TEXT_VARIATION_FILTER
     }
+
+    private fun isAutocorrectAllowed(): Boolean =
+        shouldShowSuggestions() && LyraPreferences.autocorrectEnabled(this)
 
     private fun applyWindowAppearance() {
         val imeWindow = window?.window ?: return
