@@ -4,11 +4,15 @@
 
 ## Project status
 
+Current version: **1.2.0** (development build).
+
 This repository contains the first substantial native foundation:
 - Android IME service and adaptive Canvas keyboard.
 - QWERTY, symbol and numeric layouts, shift/caps, delete, space and editor actions.
 - Offline word suggestions and conservative typo correction for Indonesian and English.
 - Theme, key feedback, system blur and layout preferences.
+- Editor-aware capitalization and suggestion suppression for password, email, URI and no-suggestions fields.
+- Keyboard height measured from the actual active row count.
 - Compose-based setup and settings screen.
 - GitHub Actions build and unit-test workflow.
 
@@ -46,7 +50,7 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. On devices wh
 4. Open any text field to use the keyboard.
 
 ## Privacy
-The first release performs suggestion and correction locally. It does not upload typed text, create an account, or request network access. Password fields suppress suggestions and correction. Clipboard access is only used when the user taps the clipboard key, and only the current Android clipboard item is read.
+The first release performs suggestion and correction locally. It does not upload typed text, create an account, or request network access. Password fields suppress suggestions and correction. The current build does not read or upload clipboard contents.
 
 ## Architecture
 - `ime/`: Android InputMethodService and Canvas-rendered keyboard.
