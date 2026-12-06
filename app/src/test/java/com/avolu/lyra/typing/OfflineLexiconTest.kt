@@ -23,4 +23,18 @@ class OfflineLexiconTest {
         assertEquals(1, OfflineLexicon.distance("kamu", "kam", 2))
         assertEquals(3, OfflineLexicon.distance("abc", "xyz", 2))
     }
+
+    @Test fun correctionDoesNotRewriteKnownWords() {
+        assertEquals(null, OfflineLexicon.bestCorrection("keyboard", "en"))
+        assertEquals(null, OfflineLexicon.bestCorrection("kamu", "id"))
+    }
+
+    @Test fun correctionCanFindSimpleTypo() {
+        assertEquals("hello", OfflineLexicon.bestCorrection("helo", "en"))
+    }
+
+    @Test fun emptyAndLongQueriesReturnNoSuggestions() {
+        assertTrue(OfflineLexicon.suggest("", "id").isEmpty())
+        assertTrue(OfflineLexicon.suggest("a".repeat(25), "en").isEmpty())
+    }
 }
