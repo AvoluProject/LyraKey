@@ -112,16 +112,24 @@ class LyraInputMethodService : InputMethodService() {
         val imeWindow = window?.window ?: return
         imeWindow.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         val params = imeWindow.attributes
-        params.dimAmount = if (LyraPreferences.blurEnabled(this)) 0.16f else 0.08f
         params.flags = params.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (LyraPreferences.blurEnabled(this)) {
+            val manager = getSystemService(WindowManager::class.java)
+            val radius = LyraPreferences.blurRadius(this)
+            val useSystemBlur = LyraPreferences.blurEnabled(this) &&
+                radius > 0 && manager?.isCrossWindowBlurEnabled == true
+            params.dimAmount = if (useSystemBlur) 0.12f else 0.22f
+            if (useSystemBlur) {
                 params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                imeWindow.setBackgroundBlurRadius(LyraPreferences.blurRadius(this))
+                params.setBlurBehindRadius(radius)
+                imeWindow.setBackgroundBlurRadius(radius)
             } else {
                 params.flags = params.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+                params.setBlurBehindRadius(0)
                 imeWindow.setBackgroundBlurRadius(0)
             }
+        } else {
+            params.dimAmount = 0.18f
         }
         imeWindow.attributes = params
     }
