@@ -1,62 +1,55 @@
-# LYRA Keyboard
+# LYRA Keyboard 2.0.0
 
-**A native Android keyboard with an iOS-inspired interface.** LYRA is built as a real Android Input Method Editor (IME), not a web simulation or overlay.
+LYRA is a native Android Input Method Editor (IME) with an iOS-inspired keyboard surface and a configurable Liquid Glass settings experience.
 
-## Project status
+## What's new in 2.0.0
 
-Current version: **1.2.0** (development build).
+- Rebuilt settings into separate Home, Keyboard, Liquid Glass, Typing and More destinations.
+- Added animated page transitions and a floating glass navigation surface.
+- Integrated the original **Kyant Backdrop 2.0.1** Compose library for backdrop sampling, blur, vibrancy, lens refraction, chromatic dispersion and highlights.
+- Added live glass preview and controls for blur and dispersion.
+- Added persisted keyboard geometry controls: key height, spacing and corner radius.
+- Added persisted per-key press animation and motion-intensity controls.
+- Added diagnostics for Android API, RuntimeShader and system cross-window blur.
+- Added clearly disabled Coming soon entries for planned features.
+- Kept the native IME input path, offline Indonesian/English starter lexicon and password-field protections.
 
-This repository contains the first substantial native foundation:
-- Android IME service and adaptive Canvas keyboard.
-- QWERTY, symbol and numeric layouts, shift/caps, delete, space and editor actions.
-- Offline word suggestions and conservative typo correction for Indonesian and English.
-- Theme, key feedback, system blur and layout preferences.
-- Editor-aware capitalization and suggestion suppression for password, email, URI and no-suggestions fields.
-- Keyboard height measured from the actual active row count.
-- Compose-based setup and settings screen.
-- GitHub Actions build and unit-test workflow.
+## Liquid Glass compatibility
 
-The project is intentionally honest about its scope: it is an extensible v1 foundation, not yet a feature-for-feature Gboard replacement. Swipe decoding, voice dictation, online GIF/sticker search, cloud sync and large downloadable language models are future modules.
+LYRA keeps **Android 10 (API 29)** as its minimum version.
 
-## Requirements
-- Android 10 (API 29) or newer.
-- JDK 17.
-- Android SDK platform 35.
-- Gradle 8.11.1.
+- Android 10–11: translucent glass styling and highlights; no claim of live Backdrop blur or shader refraction.
+- Android 12+: Backdrop blur uses Compose RenderEffect when the platform supports it. The IME window may separately use Android cross-window blur.
+- Android 13+: the Backdrop lens can use RuntimeShader for refraction and chromatic dispersion.
 
-## Build on GitHub Actions
-1. Push to `main` or open **Actions → Build LYRA → Run workflow**.
-2. Wait for the workflow to finish.
-3. Download the `LYRA-debug-apk` artifact.
-4. Install the APK, open LYRA, enable it in Android's keyboard settings, then select it from the input method picker.
+System cross-window blur and the Backdrop Compose layer are different rendering paths. The settings preview captures content within its own Compose surface. The IME window uses the Android compositor's cross-window blur capability when enabled by the system.
 
-## Build from Termux
-Install a JDK and Gradle package available for your Termux environment, then:
+## Build
 
-```bash
-pkg update -y
-pkg install git openjdk-17 gradle -y
-git clone https://github.com/AvoluProject/LyraKey.git
-cd LyraKey
-gradle --no-daemon testDebugUnitTest assembleDebug
-```
+GitHub Actions runs unit tests and produces a debug APK plus an unsigned release APK. Both are uploaded as the `LYRA-2.0.0-APKs` workflow artifact.
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. On devices where the Termux Gradle package is incompatible, use GitHub Actions instead.
+Build toolchain:
+- JDK 17
+- Gradle 9.6.0
+- Android Gradle Plugin 9.4.1
+- Kotlin 2.5.0
+- Android SDK 37
 
-## Enable LYRA
-1. Open **LYRA Keyboard**.
-2. Tap **Enable LYRA** and enable it in Android settings.
-3. Tap **Choose LYRA** and select it.
-4. Open any text field to use the keyboard.
+## Setup
+
+1. Install the APK and open LYRA.
+2. Tap **Enable LYRA** and enable it in Android's input method settings.
+3. Tap **Choose keyboard** and select LYRA.
+4. Open a text field to type.
 
 ## Privacy
-The first release performs suggestion and correction locally. It does not upload typed text, create an account, or request network access. Password fields suppress suggestions and correction. The current build does not read or upload clipboard contents.
 
-## Architecture
-- `ime/`: Android InputMethodService and Canvas-rendered keyboard.
-- `typing/`: local lexicon and suggestion logic.
-- `data/`: preferences shared by the settings UI and IME.
-- `ui/`: Jetpack Compose settings and onboarding.
+The current keyboard is offline-first. No account or typed-text upload is used. Password fields suppress suggestions and autocorrection. The current keyboard flow does not access the clipboard.
+
+## Third-party engine
+
+Liquid Glass is powered by [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass), Backdrop 2.0.1, licensed under Apache License 2.0. See `THIRD_PARTY_NOTICES.md`.
 
 ## License
-The project is currently unlicensed. Add a license before redistributing it.
+
+This repository does not yet declare a project license. The third-party notice applies only to the Backdrop dependency.

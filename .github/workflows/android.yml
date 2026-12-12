@@ -7,6 +7,7 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/android.yml'
+      - 'README.md'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Test and assemble debug APK
+    name: Test and build APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -36,7 +37,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '9.6.0'
 
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
@@ -44,10 +45,15 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload debug APK
+      - name: Build release APK
+        run: gradle --no-daemon assembleRelease
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: LYRA-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: LYRA-2.0.0-APKs
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

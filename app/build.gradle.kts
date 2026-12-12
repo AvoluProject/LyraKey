@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.avolu.lyra"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.avolu.lyra"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -36,14 +36,17 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.01.00"))
-    implementation("androidx.activity:activity-compose:1.10.0")
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.19.1")
+
+    // Original Backdrop engine: blur, vibrancy, AGSL lens refraction and highlights.
+    implementation("io.github.kyant0:backdrop:2.0.1")
 
     testImplementation("junit:junit:4.13.2")
 }

@@ -1,5 +1,8 @@
 package com.avolu.lyra.ime
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -12,6 +15,8 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.EditorInfo
 import com.avolu.lyra.data.LyraPreferences
 import com.avolu.lyra.typing.OfflineLexicon
@@ -19,8 +24,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * A lightweight Canvas keyboard. Geometry is recalculated from the current view size, so it
- * scales across phone widths, landscape, display sizes and font scales without a fixed bitmap.
+ * Native Canvas IME surface. Settings control its measured key geometry and press animation.
+ * Cross-window blur is supplied by Android's IME window, not by the in-app Backdrop layer.
  */
 class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService) : View(context) {
     private data class Key(val label: String, val value: String, val weight: Float = 1f, val kind: Kind = Kind.LETTER)
@@ -35,10 +40,11 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     private var shifted = true
     private var caps = false
     private var pressed: Hit? = null
+    private var pressProgress = 0f
+    private var pressAnimator: ValueAnimator? = null
     private var panelBounds = RectF()
     private var density = resources.displayMetrics.density
-    private val gap get() = 5f * density
-    private val corner get() = 9f * density
+    private val corner get() = LyraPreferences.keyCorner(context).toFloat() * density
     private val dark get() = LyraPreferences.darkTheme(context)
     private val panelColor: Int
         get() {
@@ -59,8 +65,8 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     private val primaryColor = 0xFF3478F6.toInt()
     private val mainText get() = if (dark) 0xFFF8F8FA.toInt() else 0xFF17181B.toInt()
     private val mutedText get() = if (dark) 0xFFB8BBC2.toInt() else 0xFF777A80.toInt()
-    private val keyHeight get() = 48f * density
-    private val rowGap get() = 7f * density
+    private val keyHeight get() = LyraPreferences.keyHeight(context).toFloat() * density
+    private val rowGap get() = (LyraPreferences.keyGap(context).toFloat() + 3f) * density
     private var keyRows = listOf<List<Key>>()
     private var suggestionBounds = RectF()
 
@@ -81,7 +87,13 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
         invalidate()
     }
 
-    fun clearPressedState() { pressed = null; invalidate() }
+    fun clearPressedState() {
+        pressAnimator?.cancel()
+        pressAnimator = null
+        pressed = null
+        pressProgress = 0f
+        invalidate()
+    }
 
     fun refreshSuggestions() {
         if (!ime.shouldShowSuggestions() || !LyraPreferences.suggestionsEnabled(context)) {
@@ -99,7 +111,6 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val rows = 4 + if (LyraPreferences.numberRowEnabled(context) && !symbols) 1 else 0
         val suggestionHeight = if (LyraPreferences.suggestionsEnabled(context) && ime.shouldShowSuggestions()) 38f * density else 0f
-        // Three letter rows plus the bottom action row; the optional number row adds one row.
         val desired = (10f * density + suggestionHeight + rows * keyHeight + (rows - 1) * rowGap).toInt()
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = resolveSize(desired, heightMeasureSpec)
@@ -112,11 +123,18 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
         val height = height.toFloat()
         if (width <= 0f || height <= 0f) return
 
+        panelBounds.set(0f, 0f, width, height)
         paint.style = Paint.Style.FILL
         paint.color = panelColor
-        canvas.drawRoundRect(RectF(0f, 0f, width, height), 22f * density, 22f * density, paint)
-        hits.clear()
+        canvas.drawRoundRect(panelBounds, 22f * density, 22f * density, paint)
 
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 0.8f * density
+        paint.color = if (dark) 0x35FFFFFF else 0x65FFFFFF
+        canvas.drawRoundRect(panelBounds, 22f * density, 22f * density, paint)
+        paint.style = Paint.Style.FILL
+
+        hits.clear()
         var y = 10f * density
         val showSuggestions = LyraPreferences.suggestionsEnabled(context) && !ime.isSensitiveField()
         if (showSuggestions) {
@@ -178,7 +196,7 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
         val horizontal = 5f * density + inset * 17f * density
         val available = width - horizontal * 2
         val totalWeight = row.sumOf { it.weight.toDouble() }.toFloat()
-        val keyGap = 4f * density
+        val keyGap = LyraPreferences.keyGap(context).toFloat() * density
         val usable = available - keyGap * (row.size - 1)
         var x = horizontal
         row.forEach { key ->
@@ -189,7 +207,7 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
     }
 
     private fun drawBottomRow(canvas: Canvas, y: Float, width: Float) {
-        val gap = 4f * density
+        val gap = LyraPreferences.keyGap(context).toFloat() * density
         val margin = 5f * density
         val weights = listOf(1.3f, .8f, 3.8f, 1.25f)
         val keys = listOf(
@@ -213,9 +231,22 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
             Kind.SPECIAL -> specialColor
             else -> keyColor
         }
+        val isPressed = pressed?.key == key
+        val face = RectF(rect)
+        if (isPressed && LyraPreferences.keyAnimationEnabled(context)) {
+            val inset = 2.3f * density * pressProgress
+            face.inset(inset, inset)
+        }
         paint.style = Paint.Style.FILL
-        paint.color = if (pressed?.key == key) blend(color, if (dark) 0xFF9AA0AA.toInt() else 0xFFB9C7DC.toInt()) else color
-        canvas.drawRoundRect(rect, corner, corner, paint)
+        paint.color = if (isPressed) blend(color, if (dark) 0xFF9AA0AA.toInt() else 0xFFB9C7DC.toInt()) else color
+        canvas.drawRoundRect(face, corner, corner, paint)
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 0.7f * density
+        paint.color = if (dark) 0x20FFFFFF else 0x70FFFFFF
+        canvas.drawRoundRect(face, corner, corner, paint)
+        paint.style = Paint.Style.FILL
+
         paint.color = if (key.kind == Kind.ACTION) 0xFFFFFFFF.toInt() else mainText
         val size = when (key.kind) {
             Kind.SPACE -> 12f
@@ -223,7 +254,7 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
             Kind.SPECIAL -> if (key.label.length > 2) 13f else 20f
             else -> 23f
         }
-        drawText(canvas, key.label, rect.centerX(), rect.centerY() + size * density * .34f, size, paint.color, false)
+        drawText(canvas, key.label, face.centerX(), face.centerY() + size * density * .34f, size, paint.color, false)
         hits.add(Hit(RectF(rect), key))
     }
 
@@ -252,24 +283,56 @@ class LyraKeyboardView(context: Context, private val ime: LyraInputMethodService
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
                 pressed = hits.lastOrNull { it.rect.contains(event.x, event.y) }
+                animatePress(1f)
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                pressed = null
-                invalidate()
+                animatePress(0f)
                 return true
             }
             MotionEvent.ACTION_UP -> {
                 val down = pressed
-                pressed = null
-                invalidate()
                 val hit = hits.lastOrNull { it.rect.contains(event.x, event.y) }
                 if (down != null && hit?.key == down.key) handleKey(down.key)
+                animatePress(0f)
                 return true
             }
         }
         return true
+    }
+
+    private fun animatePress(target: Float) {
+        if (!LyraPreferences.keyAnimationEnabled(context) || LyraPreferences.motionSpeed(context) == 0) {
+            pressAnimator?.cancel()
+            pressProgress = 0f
+            pressed = null
+            invalidate()
+            return
+        }
+        pressAnimator?.cancel()
+        val speed = LyraPreferences.motionSpeed(context)
+        val baseDuration = if (target > pressProgress) 90L else 190L
+        val durationScale = 1.5f - speed / 200f
+        pressAnimator = ValueAnimator.ofFloat(pressProgress, target).apply {
+            duration = (baseDuration * durationScale).toLong().coerceAtLeast(45L)
+            interpolator = if (target > pressProgress) DecelerateInterpolator(1.8f) else OvershootInterpolator(1.25f)
+            addUpdateListener {
+                pressProgress = it.animatedValue as Float
+                invalidate()
+            }
+            if (target == 0f) {
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (pressProgress <= 0.02f) {
+                            pressed = null
+                            invalidate()
+                        }
+                    }
+                })
+            }
+            start()
+        }
     }
 
     private fun handleKey(key: Key) {
